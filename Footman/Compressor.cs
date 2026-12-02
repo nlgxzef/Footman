@@ -37,6 +37,7 @@ public static class Compressor
             case CompressionType.JDLZ: return Jdlz.Encode(data);
             case CompressionType.HUFF: return Huff.Encode(data);
             case CompressionType.RFPK: return RefPack.Encode(data);
+            case CompressionType.COMP: return Comp.Encode(data);
             case CompressionType.BEST:
                 // like the games' LZCompress, a block that does not get smaller is stored
                 var jdlz = Jdlz.Encode(data);

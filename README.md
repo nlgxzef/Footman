@@ -14,11 +14,11 @@ By 379Felipe & nlgxzef.
 | `JDLZ` | LZ77 with a 2064 byte window and two flag streams | Yes | Yes |
 | `HUFF` | EA's Huffman codec, with runs of repeated bytes | Yes | Yes |
 | `RAWW` | Stored, no compression | Yes | Yes |
-| `COMP` | The older LZ format (OldLZ) | Yes | No |
+| `COMP` | The older LZ format (OldLZ) of Hot Pursuit 2, with a 4 KB window | Yes | Yes |
 | `RFPK` | EA RefPack, LZ77 with a 128 KB window | Yes | Yes |
 
 Most Wanted, Carbon and Undercover read all of them (as their `LZDecompress` shows), except RFPK: **only NFS
-Undercover reads RFPK blocks.**
+Undercover reads RFPK blocks.** NFS Hot Pursuit 2 (PlayStation 2) reads and writes only COMP.
 
 Every block starts with a 16 byte header, which is little-endian in the PC and console versions alike:
 
@@ -32,7 +32,7 @@ Every block starts with a 16 byte header, which is little-endian in the PC and c
 | 12 | 4 | Compressed size: with the header for JDLZ and COMP, without it for HUFF, RFPK and RAWW |
 
 Footman writes the headers as the games' own encoders do (`RAWCompress`, `JLZCompress`, `HUFFCompress`,
-`REFPACKCompress`). It also reads RAWW blocks that count the header in their compressed size, as LZCompressLib wrote
+`REFPACKCompress`, and Hot Pursuit 2's `LZCompress` for COMP). It also reads RAWW blocks that count the header in their compressed size, as LZCompressLib wrote
 them; the games ignore that field.
 
 ## Using it
@@ -78,12 +78,14 @@ bytes after it, whichever way the format counts its compressed size.
 byte[] block = Compressor.Compress(data);                           // the smallest of JDLZ, HUFF and RAWW
 byte[] jdlz = Compressor.Compress(data, CompressionType.JDLZ);
 byte[] part = Compressor.Compress(data, offset, count, CompressionType.HUFF);
+byte[] comp = Compressor.Compress(data, CompressionType.COMP);         // for Hot Pursuit 2
 ```
 
 `Compress` returns a whole block, header included. `CompressionType.BEST`, the default, writes whichever of JDLZ
 and HUFF is smaller, or a RAWW block when neither is smaller than the stored data, like the games' `LZCompress`. It
 leaves out RFPK, which only NFS Undercover can read; ask for `CompressionType.RFPK` explicitly for Undercover files.
-There is no COMP compressor, because no game writes COMP.
+It leaves out COMP as well; ask for `CompressionType.COMP` for Hot Pursuit 2 files. A COMP block that does not get
+smaller is stored, with flag 1 in its header, as Hot Pursuit 2 does it.
 
 The values of `CompressionType` are the magic of each block read as a little-endian integer, the same values as
 Darius' `LZCompressionType`.
@@ -101,6 +103,9 @@ Footman keeps no shared state, so any number of threads can compress and decompr
   at every distance, looks at up to 1024 candidates, and takes a copy one byte later when that one is longer.
 - **RFPK:** a hash chain over the last 128 KB that weighs each copy by the bytes it saves with the shortest command
   that holds it, with the same one byte lookahead.
+- **COMP:** the longest copy at every position from a hash chain over the 4 KB window (256 candidates), and the cheapest
+  mix of literals and copies over each 64 KB (an optimal parse). Hot Pursuit 2's encoder takes the first copy its hash
+  table finds.
 - **HUFF:** optimal codes of at most 15 bits (Huffman's, or package-merge's when a Huffman code would be longer); the
   EA decoders have tables for 15 bits. Runs of a repeated byte are chosen with the code lengths they lead to, starting
   from two guesses.
@@ -115,6 +120,8 @@ Undercover, and the Xbox 360 files of Most Wanted, Carbon and Undercover, and on
   decompresses correctly with Footman.
 - 80,280 deliberately damaged blocks were decompressed without a crash; the ones that couldn't be read returned
   `null`.
+- The 81 COMP blocks (323 MB) of Hot Pursuit 2 (PlayStation 2), compressed again, decompress to the same data with
+  Footman and with a copy of the games' `OldLZDecompress`, which reads until the end of the payload.
 - Every block of the Carbon (Xbox 360) track files, 65,641 in all, decompresses to the same data when read in place
   from the whole file as from a copy of the block, including 47,737 blocks more than 256 MB into a 1.1 GB file.
 
@@ -127,6 +134,7 @@ Compared with LZCompressLib, in a 32-bit program (the best of two rounds for com
 | HUFF, compressed size | 87,383,409 bytes (−0.5%) | 87,783,620 bytes |
 | HUFF, compression time | 2.66 s (+5%) | 2.54 s |
 | RFPK, compressed size against the game's own blocks | 3,428,636 bytes (−2.2%) | (no RefPack compressor) |
+| COMP, compressed size against the game's own blocks | 163,227,997 bytes (−13.4%) | (no COMP compressor) |
 | JDLZ, decompression time | 293 ms (−13%) | 337 ms |
 | HUFF, decompression time | 113 ms (+14%) | 98 ms |
 | RFPK, decompression time | 25 ms (−10%) | 28 ms |
