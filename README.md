@@ -93,6 +93,26 @@ Darius' `LZCompressionType`.
 `Compress` throws `ArgumentNullException` for null data, `ArgumentException` for data over 64 MB and
 `ArgumentOutOfRangeException` for an unknown type.
 
+### Files compressed in place
+
+NFS World's `GlobalC.lzc` and the track sections are compressed in place: a 16 byte file header (`0x66113388`,
+uncompressed size, compressed size, 0), then blocks of a 24 byte header (`0x55441122`, uncompressed size, compressed
+size with the header, position in the output, position among the blocks, 0) and a compressed block, padded to 4 bytes.
+The games write blocks 1 to the last one first and block 0 last.
+
+```csharp
+if (InPlace.IsInPlace(file))
+{
+    byte[] data = InPlace.Decompress(file);                // null if the file is damaged
+}
+
+byte[] packed = InPlace.Compress(data);                   // 32 KB JDLZ blocks, in the games' order
+```
+
+`InPlace.Decompress` follows the same rules as `Decompressor.Decompress`: it returns `null` instead of throwing, and
+takes a limit and a budget in its longer form. `InPlace.DecompressBlocks` reads the blocks alone, as a section of a
+track holds them without the file header.
+
 ### Threads
 
 Footman keeps no shared state, so any number of threads can compress and decompress at the same time.

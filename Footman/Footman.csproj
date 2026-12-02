@@ -4,11 +4,11 @@
     <TargetFrameworks>net6.0;net8.0</TargetFrameworks>
     <RootNamespace>Footman</RootNamespace>
     <AssemblyName>Footman</AssemblyName>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0</AssemblyVersion>
-    <FileVersion>1.1.0</FileVersion>
+    <Version>1.2.0</Version>
+    <AssemblyVersion>1.2.0</AssemblyVersion>
+    <FileVersion>1.2.0</FileVersion>
     <Authors>379Felipe &amp; nlgxzef</Authors>
-    <Description>Compression and decompression of the block formats of Black Box Need for Speed games: JDLZ, COMP, RAWW, HUFF and RFPK.</Description>
+    <Description>Compression and decompression of the block formats of Black Box Need for Speed games: JDLZ, COMP, RAWW, HUFF and RFPK, and files compressed in place.</Description>
     <Copyright>© 2027 379Felipe &amp; nlgxzef - No rights reserved.</Copyright>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- Managed code only, so the same DLL works in 32 and 64 bit programs -->
